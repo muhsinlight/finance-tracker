@@ -1,0 +1,13 @@
+.git
+.github
+.cursor
+target
+web
+.env
+.env.*
+!.env.example
+*.md
+HELP.md
+.idea
+.vscode
+**/.DS_Store

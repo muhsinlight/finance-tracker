@@ -1,0 +1,50 @@
+# Build
+target/
+build/
+!**/src/main/**/target/
+!**/src/test/**/target/
+!**/src/main/**/build/
+!**/src/test/**/build/
+.mvn/wrapper/maven-wrapper.jar
+
+# Env — gercek sifre ve anahtar buradadir, gitmeze
+.env
+.env.local
+.env.*.local
+web/.env
+application-local.yml
+
+# Web
+web/node_modules/
+web/dist/
+
+# Logs / OS
+*.log
+logs/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+/nbproject/private/
+/nbbuild/
+/nbdist/
+/.nb-gradle/
+
+# Java crash
+hs_err_pid*
+replay_pid*
+
+HELP.md
