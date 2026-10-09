@@ -90,6 +90,40 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<Ap
   return body as ApiResponse<T>;
 }
 
+export async function apiForm<T>(path: string, body: FormData): Promise<ApiResponse<T>> {
+  const headers: Record<string, string> = {};
+  const token = getToken();
+  if (token) {
+    headers.Authorization = "Bearer " + token;
+  }
+  const base = apiBase();
+  let response: Response;
+  try {
+    response = await fetch(base + path, { method: "POST", body, headers });
+  } catch {
+    throw new Error("API'ye ulaşılamadı");
+  }
+  const text = await response.text();
+  let parsed: unknown = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(quoteMoney(text));
+    } catch {
+      throw new Error("API yanıtı okunamadı");
+    }
+  }
+  if (!response.ok) {
+    if (response.status === 401 && token) {
+      clearToken();
+      window.dispatchEvent(new Event("auth-lost"));
+    }
+    const problem = parsed as ProblemBody | null;
+    const detail = problem && problem.detail ? problem.detail : "İstek başarısız";
+    throw new Error(detail);
+  }
+  return parsed as ApiResponse<T>;
+}
+
 export async function logout() {
   try {
     await api<string>("/api/auth/logout", { method: "POST" });

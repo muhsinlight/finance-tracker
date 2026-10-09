@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { api, errorMessage } from "../api";
+import { api, apiForm, errorMessage } from "../api";
 import { blankToNull, kindLabel, normalizeAmount, todayIso } from "../format";
-import type { Account, Category, Payment, PaymentWrite } from "../types";
+import type { Account, Category, Payment, PaymentWrite, ReceiptRead } from "../types";
 
 const LAST_ACCOUNT = "finance-last-account";
 const LAST_CATEGORY = "finance-last-category";
@@ -69,6 +69,8 @@ export function PaymentForm({
   });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [receiptText, setReceiptText] = useState("");
 
   useEffect(() => {
     if (editing) {
@@ -81,6 +83,7 @@ export function PaymentForm({
         payUrl: editing.payUrl || "",
       });
       setError("");
+      setReceiptText("");
       return;
     }
     const accountIds = accounts.map((item) => item.id);
@@ -94,11 +97,42 @@ export function PaymentForm({
       payUrl: "",
     });
     setError("");
+    setReceiptText("");
   }, [editing, accounts, categories, preferredAccountId]);
 
   function change(event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
+  }
+
+  async function readReceipt(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) {
+      return;
+    }
+    const body = new FormData();
+    body.append("file", file);
+    setReading(true);
+    setError("");
+    try {
+      const response = await apiForm<ReceiptRead>("/api/payments/receipt", body);
+      const read = response.data;
+      setReceiptText(read.text || "");
+      setForm((current) => ({
+        ...current,
+        amount: read.amount || current.amount,
+        occurredOn: read.occurredOn || current.occurredOn,
+        description: read.merchant || current.description,
+      }));
+      if (!read.amount || !read.occurredOn) {
+        setError("Fişten tutar veya tarih çıkmadı. Okunan metne bakıp kendin yaz.");
+      }
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setReading(false);
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -187,6 +221,19 @@ export function PaymentForm({
         <div className="field">
           <label htmlFor="pay-description">Açıklama</label>
           <input id="pay-description" name="description" maxLength={255} value={form.description} onChange={change} />
+        </div>
+        <div className="field span-2">
+          <label htmlFor="pay-receipt">Fiş fotoğrafı</label>
+          <input
+            id="pay-receipt"
+            type="file"
+            accept="image/jpeg,image/png"
+            onChange={readReceipt}
+            disabled={reading}
+          />
+          <p className="muted">Market veya benzin fişi. Tutar ve tarihi kaydetmeden kontrol et.</p>
+          {reading ? <p className="muted">Fiş okunuyor…</p> : null}
+          {receiptText ? <pre className="receipt-text">{receiptText}</pre> : null}
         </div>
         <div className="field span-2">
           <label htmlFor="pay-url">Ödeme linki</label>

@@ -67,6 +67,13 @@ export type CategoryWrite = {
   payUrl: string | null;
 };
 
+export type ReceiptRead = {
+  merchant: string | null;
+  occurredOn: string | null;
+  amount: string | null;
+  text: string;
+};
+
 export type Payment = {
   id: number;
   accountId: number;

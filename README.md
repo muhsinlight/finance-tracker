@@ -86,6 +86,8 @@ Seed e-posta `SEED_USER_EMAIL` ile değişir. Varsayılan `owner@localhost`.
 
 `DELETE` hesap ve kategoride yalnız bağlı ödeme ve tekrarlayan kayıt yoksa çalışır.
 
+`POST /api/payments/receipt` bir fiş fotoğrafı ister (`file`, JPEG veya PNG, en fazla 8 MB). Cevap `data.merchant`, `data.occurredOn`, `data.amount` ve okunan `data.text`. Kayıt yazmaz; ödeme formuna doldurur. Okuma Tesseract ile yapılır (JNA, `tur+eng`), satır satır. Uzun kenar 2000 pikselden büyükse 1600 piksele indirilir. Kontrast, en koyu %1 ile kâğıdın %90'ı arasındaki açıklıktır; 48'den darsa yazı siyaha, kâğıt beyaza açılır. Açıklık yeterse fotoğrafa dokunulmaz. Tutar ve tarihi kaydetmeden kontrol et.
+
 `GET /api/payments?page=0&size=20` cevabı `data.items`, `data.totalElements`, `data.totalPages`. İsteğe bağlı filtre: `accountId`, `from`, `to`, `withPayUrl`.
 
 Kategori `payUrl` taşır (örnek: fatura ödeme sayfası). Ödeme oluştururken `payUrl` vermezsen kategorinin linki kopyalanır. `withPayUrl=true` yalnız linki olan kayıtları getirir. Ödeme banka veya operatör sitesinde yapılır.
