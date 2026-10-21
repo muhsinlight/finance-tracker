@@ -130,21 +130,32 @@ public class MonthlySummaryServiceImpl implements MonthlySummaryService {
 	}
 
 	private void trySend(User user, MonthlySummary summary) {
-		if (summary.getEmailedAt() != null) {
+		MonthlySummaryResponse mailBody = toResponseWithLines(summary);
+		boolean claimed = Boolean.TRUE.equals(transactionTemplate.execute(status -> claimEmailSend(summary.getId())));
+		if (!claimed) {
 			return;
 		}
 		try {
-			mailSender.send(user.getEmail(), toResponseWithLines(summary));
-			transactionTemplate.executeWithoutResult(status -> markEmailed(summary.getId()));
+			mailSender.send(user.getEmail(), mailBody);
 		}
 		catch (RuntimeException exception) {
 			log.warn("Monthly summary mail failed for user {}", user.getId(), exception);
+			transactionTemplate.executeWithoutResult(status -> clearEmailed(summary.getId()));
 		}
 	}
 
-	private void markEmailed(Long summaryId) {
+	private boolean claimEmailSend(Long summaryId) {
+		MonthlySummary locked = monthlySummaryRepository.findLockedById(summaryId).orElseThrow(NotFoundException::new);
+		if (locked.getEmailedAt() != null) {
+			return false;
+		}
+		locked.markEmailed(clock.instant());
+		return true;
+	}
+
+	private void clearEmailed(Long summaryId) {
 		MonthlySummary current = monthlySummaryRepository.findById(summaryId).orElseThrow(NotFoundException::new);
-		current.markEmailed(clock.instant());
+		current.markEmailed(null);
 	}
 
 	private void saveLines(Long userId, Long summaryId, List<CategoryTotal> rows) {

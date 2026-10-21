@@ -34,7 +34,7 @@ class FlywayMigrationTest {
 
 	@Test
 	void v1MigrationAndSeedUser() {
-		assertEquals("9", flyway.info().current().getVersion().getVersion());
+		assertEquals("10", flyway.info().current().getVersion().getVersion());
 		assertTrue(userRepository.findByEmailIgnoreCase("owner@localhost").isPresent());
 	}
 

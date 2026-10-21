@@ -16,10 +16,6 @@ public final class AuthTestSupport {
 	private AuthTestSupport() {
 	}
 
-	public static String loginSeedOwner(MockMvc mockMvc) throws Exception {
-		return login(mockMvc, "owner@localhost", "password");
-	}
-
 	public static String registerNewUser(MockMvc mockMvc) throws Exception {
 		String email = "user-" + UUID.randomUUID().toString().substring(0, 8) + "@test.local";
 		return register(mockMvc, email, "password12");

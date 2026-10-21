@@ -74,7 +74,9 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
             required
           />
         </div>
-        {mode === "register" ? <p className="muted">Şifre en az 8 karakter.</p> : null}
+        {mode === "register" ? (
+          <p className="muted">Şifre en az 8 karakter. Kayıt yalnız aile listesindeki e-posta ile açılır.</p>
+        ) : null}
         {error ? (
           <p className="error" role="alert">
             {error}

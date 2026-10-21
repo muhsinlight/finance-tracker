@@ -23,6 +23,7 @@ import com.takuma.finance_tracker.exception.InvalidRequestException;
 import com.takuma.finance_tracker.exception.NotFoundException;
 import com.takuma.finance_tracker.exception.UnauthorizedException;
 import com.takuma.finance_tracker.mail.PasswordChangeMailSender;
+import com.takuma.finance_tracker.security.AllowedEmails;
 import com.takuma.finance_tracker.security.AuthUser;
 import com.takuma.finance_tracker.security.JwtService;
 import com.takuma.finance_tracker.service.AuthService;
@@ -42,12 +43,13 @@ public class AuthServiceImpl implements AuthService {
 	private final PasswordChangeMailSender passwordChangeMailSender;
 	private final int codeTtlMinutes;
 	private final TransactionTemplate transactionTemplate;
+	private final AllowedEmails allowedEmails;
 
 	public AuthServiceImpl(UserRepository userRepository, PasswordChangeCodeRepository passwordChangeCodeRepository,
 			PasswordEncoder passwordEncoder, JwtService jwtService, Clock clock,
 			CurrentUserProvider currentUserProvider, PasswordChangeCodeFactory passwordChangeCodeFactory,
 			PasswordChangeMailSender passwordChangeMailSender, PlatformTransactionManager transactionManager,
-			@Value("${finance.password-code.ttl-minutes:10}") int codeTtlMinutes) {
+			@Value("${finance.password-code.ttl-minutes:10}") int codeTtlMinutes, AllowedEmails allowedEmails) {
 		this.userRepository = userRepository;
 		this.passwordChangeCodeRepository = passwordChangeCodeRepository;
 		this.passwordEncoder = passwordEncoder;
@@ -58,11 +60,13 @@ public class AuthServiceImpl implements AuthService {
 		this.passwordChangeMailSender = passwordChangeMailSender;
 		this.codeTtlMinutes = codeTtlMinutes;
 		this.transactionTemplate = new TransactionTemplate(transactionManager);
+		this.allowedEmails = allowedEmails;
 	}
 
 	@Override
 	@Transactional
 	public AuthTokenResponse register(RegisterRequest request) {
+		ensureEmailAllowed(request.email());
 		User saved = userRepository.save(User.registerNew(request.email(),
 				passwordEncoder.encode(request.password()), clock.instant()));
 		return tokenFor(saved);
@@ -71,6 +75,7 @@ public class AuthServiceImpl implements AuthService {
 	@Override
 	@Transactional(readOnly = true)
 	public AuthTokenResponse login(LoginRequest request) {
+		ensureEmailAllowed(request.email());
 		User user = userRepository.findByEmailIgnoreCase(request.email())
 				.orElseThrow(UnauthorizedException::new);
 		if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
@@ -126,6 +131,12 @@ public class AuthServiceImpl implements AuthService {
 		User user = userRepository.findById(userId).orElseThrow(NotFoundException::new);
 		user.changePassword(passwordEncoder.encode(request.newPassword()));
 		passwordChangeCodeRepository.delete(pending);
+	}
+
+	private void ensureEmailAllowed(String email) {
+		if (!allowedEmails.contains(email)) {
+			throw new UnauthorizedException();
+		}
 	}
 
 	private record IssuedCode(String email, String code) {

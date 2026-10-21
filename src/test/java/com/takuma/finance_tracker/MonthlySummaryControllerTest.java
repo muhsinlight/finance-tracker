@@ -35,6 +35,9 @@ class MonthlySummaryControllerTest {
 	@Autowired
 	private MonthlySummaryService monthlySummaryService;
 
+	@Autowired
+	private Clock clock;
+
 	private String token;
 	private long accountId;
 	private long incomeCategoryId;
@@ -98,7 +101,7 @@ class MonthlySummaryControllerTest {
 
 	@Test
 	void currentMonthIgnoresOtherMonths() throws Exception {
-		YearMonth now = YearMonth.now(Clock.systemUTC());
+		YearMonth now = YearMonth.from(LocalDate.now(clock));
 		postPayment(incomeCategoryId, "INCOME", "800", now.atDay(1));
 		postPayment(expenseCategoryId, "EXPENSE", "200", now.atDay(Math.min(2, now.lengthOfMonth())));
 		postPayment(incomeCategoryId, "INCOME", "5000", now.minusMonths(1).atDay(1));

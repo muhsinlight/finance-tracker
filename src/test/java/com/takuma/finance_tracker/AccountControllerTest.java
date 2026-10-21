@@ -33,7 +33,7 @@ class AccountControllerTest {
 
 	@BeforeEach
 	void login() throws Exception {
-		token = AuthTestSupport.loginSeedOwner(mockMvc);
+		token = AuthTestSupport.registerNewUser(mockMvc);
 	}
 
 	@Test

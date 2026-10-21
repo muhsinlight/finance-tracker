@@ -38,6 +38,9 @@ class RecurringPaymentTest {
 	@Autowired
 	private RecurringPaymentService recurringPaymentService;
 
+	@Autowired
+	private Clock clock;
+
 	private String token;
 	private long accountId;
 	private long categoryId;
@@ -51,7 +54,7 @@ class RecurringPaymentTest {
 
 	@Test
 	void dueTemplateCreatesOnePaymentAndDeleteKeepsIt() throws Exception {
-		LocalDate today = LocalDate.now(Clock.systemUTC());
+		LocalDate today = LocalDate.now(clock);
 		mockMvc.perform(post("/api/payments/recurring")
 				.header("Authorization", "Bearer " + token)
 				.contentType(MediaType.APPLICATION_JSON)
@@ -85,7 +88,7 @@ class RecurringPaymentTest {
 
 	@Test
 	void futureDayWaitsUntilUpdatedToToday() throws Exception {
-		LocalDate today = LocalDate.now(Clock.systemUTC());
+		LocalDate today = LocalDate.now(clock);
 		YearMonth month = YearMonth.from(today);
 		Assumptions.assumeTrue(today.getDayOfMonth() < month.lengthOfMonth());
 		int tomorrow = today.getDayOfMonth() + 1;

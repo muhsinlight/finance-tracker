@@ -51,6 +51,17 @@ class AuthControllerTest {
 	}
 
 	@Test
+	void duplicateEmailIgnoresCase() throws Exception {
+		AuthTestSupport.register(mockMvc, "case@test.local", "password12");
+
+		mockMvc.perform(post("/api/auth/register")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"email\":\"Case@test.local\",\"password\":\"another12\"}"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.detail").value("Email already taken"));
+	}
+
+	@Test
 	void seedOwnerCanLogin() throws Exception {
 		mockMvc.perform(post("/api/auth/login")
 				.contentType(MediaType.APPLICATION_JSON)

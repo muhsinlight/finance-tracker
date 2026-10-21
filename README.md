@@ -4,7 +4,7 @@ Kişisel finans takibi. Hesap, kategori, ödeme, her ay tekrarlayan ödeme ve ay
 
 Java 21, PostgreSQL 16, arayüz Vite + React.
 
-İlk giriş: `owner@localhost` / `password`. Canlıda şifreyi değiştir.
+Kayıt ve giriş `ALLOWED_EMAILS` listesindeki e-postalara açıktır. Listede yoksa 401. Yerelde seed admin: `owner@localhost` / `password`. Canlıda bu hesabı listeye koyma; şifreyi değiştir.
 
 ## Yerel
 
@@ -31,7 +31,7 @@ Tarayıcı: `http://localhost:5173`. Önce API ayakta olmalı.
 
 Postgres, API ve nginx aynı compose içinde kalkar. Tarayıcı tek adresten `/api` ister; CORS gerekmez.
 
-`.env` içinde `JWT_SECRET` ve `DB_PASSWORD` üret, örnek değerleri kopyalama. Mail istiyorsan `MAIL_ENABLED=true` ve `RESEND_API_KEY` doldur.
+`.env` içinde `JWT_SECRET` ve `DB_PASSWORD` üret, örnek değerleri kopyalama. Canlıda `ALLOWED_EMAILS` aile adresleri olsun (`*` bırakma). Mail istiyorsan `MAIL_ENABLED=true` ve `RESEND_API_KEY` doldur.
 
 ```bash
 docker compose up -d --build
@@ -45,7 +45,7 @@ Durdurmak: `docker compose down`. Veri volume’da kalır. Volume dahil silmek: 
 
 `http://127.0.0.1:8080/swagger-ui/index.html`
 
-Sayfa açılınca tarayıcı e-posta ve şifre sorar. Yalnız `ADMIN` rolü girer. Seed kullanıcı admindir. `POST /api/auth/register` açıktır; kayıt olan kullanıcı `USER` olur ve Swagger’a giremez.
+Sayfa açılınca tarayıcı e-posta ve şifre sorar. Yalnız `ADMIN` rolü girer. Seed kullanıcı admindir. `POST /api/auth/register` ile gelen `USER` Swagger’a giremez. `ALLOWED_EMAILS` yıldız değilse seed de Swagger’a giremez (aile listesinde `owner@localhost` olmasın).
 
 1. `POST /api/auth/login` çalıştır.
 2. Cevaptaki `data.accessToken` değerini kopyala.
@@ -61,17 +61,17 @@ Korumalı uçlar `Authorization: Bearer <token>` ister. Cevap gövdesi `data` i�
 
 | Uç | Ne yapar |
 |----|----------|
-| `POST /api/auth/register` | `email`, `password` (en az 8). Token döner |
-| `POST /api/auth/login` | Token döner |
+| `POST /api/auth/register` | `email`, `password` (en az 8). Yalnız `ALLOWED_EMAILS`. Token döner |
+| `POST /api/auth/login` | Aynı liste. Token döner |
 | `POST /api/auth/logout` | Stateless. Token istemcide silinir |
 | `POST /api/auth/password/code` | Giriş yapmış kullanıcıya 6 haneli kod maili |
 | `POST /api/auth/password` | `code` + `newPassword` (en az 8) |
 
 Şifre kodu Resend ile gider (`MAIL_ENABLED=true`). Kod önce veritabanına yazılır, mail sonra gider. Kod 10 dakika geçerlidir (`PASSWORD_CODE_TTL_MINUTES`). Beş yanlış denemede silinir ve bir kez kullanılır. Şifre değişince eski JWT bir sonraki istekte reddedilir.
 
-Login ve register kotası bağlantının kendi adresine bakar. Varsayılan 30 istek / 60 sn. Aşım HTTP 429 döner. `X-Forwarded-For` sayılmaz.
+`ALLOWED_EMAILS` virgülle e-posta listesidir. Boşsa kimse kayıt olamaz ve giriş yapamaz. Yerelde `*` bütün adreslere izin verir; canlıda kullanma. Aile üyesi listedeki adresiyle bir kez kayıt olur, sonra giriş yapar. Listeden çıkan e-posta bir daha giremez.
 
-Seed e-posta `SEED_USER_EMAIL` ile değişir. Varsayılan `owner@localhost`.
+Login ve register kotası bağlantının kendi adresine bakar. Varsayılan 30 istek / 60 sn. Aşım HTTP 429 döner. `X-Forwarded-For` sayılmaz.
 
 ### Hesap, kategori, ödeme
 
@@ -101,7 +101,7 @@ Kategori `payUrl` taşır (örnek: fatura ödeme sayfası). Ödeme oluştururken
 | `PUT /api/payments/recurring/{id}` | Güncelleme (`active` dahil) |
 | `DELETE /api/payments/recurring/{id}` | Şablonu siler. Yazılmış ödeme kalır |
 
-`dayOfMonth` 1–31. Ay kısaysa son güne yazılır. Gün geldiyse oluşturma anında bu ayın ödemesi de yazılır. Aynı ay ikinci kez yazılmaz. Scheduler her gün 06:00’da bekleyen şablonları uygular (`RECURRING_CRON`).
+`dayOfMonth` 1–31. Ay kısaysa son güne yazılır. Gün geldiyse oluşturma anında bu ayın ödemesi de yazılır. Aynı ay ikinci kez yazılmaz. Scheduler her gün 06:00’da (İstanbul saati) bekleyen şablonları uygular (`RECURRING_CRON`).
 
 ### Aylık özet ve kur
 
@@ -112,7 +112,7 @@ Kategori `payUrl` taşır (örnek: fatura ödeme sayfası). Ödeme oluştururken
 | `GET /api/monthly-summaries/{year}/{month}` | Tek ay ve kategori satırları |
 | `GET /api/exchange-rates/usd` | TCMB USD döviz satış |
 
-Ay sonu (varsayılan son gün 20:00, `SUMMARY_MONTH_END_CRON`) özeti veritabanına yazar. `MAIL_ENABLED=true` ise [Resend](https://resend.com) ile kullanıcının e-postasına gönderir. Özet önce kaydedilir, mail sonra gider. Mail hata verirse kayıt kalır; `emailed_at` boşsa sonraki çalışmada mail yeniden denenir.
+Ay sonu (varsayılan ayın son günü 20:00 İstanbul saati, `SUMMARY_MONTH_END_CRON`) özeti veritabanına yazar. `MAIL_ENABLED=true` ise [Resend](https://resend.com) ile kullanıcının e-postasına gönderir. Özet önce kaydedilir, mail sonra gider. Mail hata verirse kayıt kalır; `emailed_at` boşsa sonraki çalışmada mail yeniden denenir.
 
 Kur `https://www.tcmb.gov.tr/kurlar/today.xml` dosyasından okunur ve 6 saat bellekte tutulur (`EXCHANGE_CACHE_HOURS`). Hafta sonu ve tatilde yeni bülten yoktur; `bulletinDate` son bültenin günüdür. TCMB kapalıysa ve elde kur varsa o kur döner. Hiç kur yoksa HTTP 503. Özet ekranındaki dolar karşılığı tahmindir (TL / döviz satış). Eski kayıtlar yeniden yazılmaz.
 
@@ -130,7 +130,8 @@ Hepsi `.env` içinden gelir. Uygulama varsayılanları `application.properties` 
 | `MAIL_ENABLED` | `false` | Özet ve şifre kodu maili |
 | `RESEND_API_KEY` | boş | Resend anahtarı |
 | `MAIL_FROM` | `onboarding@resend.dev` | Resend’de doğrulanmış gönderici |
-| `SEED_USER_EMAIL` | `owner@localhost` | İlk admin |
+| `ALLOWED_EMAILS` | boş | Kayıt ve girişe izinli e-postalar. Canlıda aile listesi; `*` değil |
+| `SEED_USER_EMAIL` | `owner@localhost` | İlk admin (Swagger). Canlıda listeye ekleme |
 
 Yerel geliştirmede Vite ayrı porttadır. `SecurityConfig` yalnız `CORS_ALLOWED_ORIGINS` listesine izin verir. Docker kurulumunda tarayıcı ve API aynı adrestedir; bu liste gerekmez.
 

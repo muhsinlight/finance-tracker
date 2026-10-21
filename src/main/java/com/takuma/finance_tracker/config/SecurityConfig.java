@@ -23,6 +23,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.takuma.finance_tracker.dataaccess.UserRepository;
 import com.takuma.finance_tracker.exception.SecurityErrorHandler;
+import com.takuma.finance_tracker.security.AllowedEmails;
 import com.takuma.finance_tracker.security.AuthRateLimitFilter;
 import com.takuma.finance_tracker.security.JwtAuthenticationFilter;
 import com.takuma.finance_tracker.security.SwaggerAdminDetailsService;
@@ -53,9 +54,10 @@ public class SecurityConfig {
 	}
 
 	@Bean
-	AuthenticationProvider swaggerAuthenticationProvider(PasswordEncoder passwordEncoder, UserRepository userRepository) {
+	AuthenticationProvider swaggerAuthenticationProvider(PasswordEncoder passwordEncoder, UserRepository userRepository,
+			AllowedEmails allowedEmails) {
 		DaoAuthenticationProvider provider = new DaoAuthenticationProvider(
-				new SwaggerAdminDetailsService(userRepository));
+				new SwaggerAdminDetailsService(userRepository, allowedEmails));
 		provider.setPasswordEncoder(passwordEncoder);
 		return provider;
 	}
