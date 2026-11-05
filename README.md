@@ -4,7 +4,7 @@ Kişisel finans takibi. Hesap, kategori, ödeme, her ay tekrarlayan ödeme ve ay
 
 Java 21, PostgreSQL 16, arayüz Vite + React.
 
-Kayıt ve giriş `ALLOWED_EMAILS` listesindeki e-postalara açıktır. Listede yoksa 401. Yerelde seed admin: `owner@localhost` / `password`. Canlıda bu hesabı listeye koyma; şifreyi değiştir.
+Kayıt ve giriş `ALLOWED_EMAILS` listesindeki e-postalara açıktır. Listede yoksa 401. Yerelde seed admin: `owner@localhost`, şifresi `.env` içindeki `SEED_USER_PASSWORD`. Eski varsayılan `password` açılışta bu değere geçer; `SEED_USER_PASSWORD` boşsa uygulama başlamaz.
 
 ## Yerel
 
@@ -101,7 +101,7 @@ Kategori `payUrl` taşır (örnek: fatura ödeme sayfası). Ödeme oluştururken
 | `PUT /api/payments/recurring/{id}` | Güncelleme (`active` dahil) |
 | `DELETE /api/payments/recurring/{id}` | Şablonu siler. Yazılmış ödeme kalır |
 
-`dayOfMonth` 1–31. Ay kısaysa son güne yazılır. Gün geldiyse oluşturma anında bu ayın ödemesi de yazılır. Aynı ay ikinci kez yazılmaz. Scheduler her gün 06:00’da (İstanbul saati) bekleyen şablonları uygular (`RECURRING_CRON`).
+`dayOfMonth` 1–31. Ay kısaysa son güne yazılır. Oluşturma günü ödeme günüyse bu ayın ödemesi hemen yazılır; ödeme günü geçtiyse ilk ödeme gelecek ay yazılır. Aynı ay ikinci kez yazılmaz. Scheduler her gün 06:00’da (İstanbul saati) bekleyen şablonları uygular (`RECURRING_CRON`).
 
 ### Aylık özet ve kur
 
@@ -112,7 +112,7 @@ Kategori `payUrl` taşır (örnek: fatura ödeme sayfası). Ödeme oluştururken
 | `GET /api/monthly-summaries/{year}/{month}` | Tek ay ve kategori satırları |
 | `GET /api/exchange-rates/usd` | TCMB USD döviz satış |
 
-Ay sonu (varsayılan ayın son günü 20:00 İstanbul saati, `SUMMARY_MONTH_END_CRON`) özeti veritabanına yazar. `MAIL_ENABLED=true` ise [Resend](https://resend.com) ile kullanıcının e-postasına gönderir. Özet önce kaydedilir, mail sonra gider. Mail hata verirse kayıt kalır; `emailed_at` boşsa sonraki çalışmada mail yeniden denenir.
+Her gün 00:05'te (İstanbul saati, `SUMMARY_CLOSE_CRON`) geçen ayın özeti veritabanına yazılır; ay zaten kapandıysa yeniden hesaplanmaz. Böylece ayın 1'inde sunucu kapalıysa kapanış ertesi gün yapılır. `MAIL_ENABLED=true` ise [Resend](https://resend.com) ile kullanıcının e-postasına gönderir. Özet önce kaydedilir, mail sonra gider. Mail hata verirse ya da mail kapalıysa `emailed_at` boş kalır ve sonraki çalışmada mail yeniden denenir. Kapanıştan sonra geçen aya girilen ödemeler o ayın özetine girmez.
 
 Kur `https://www.tcmb.gov.tr/kurlar/today.xml` dosyasından okunur ve 6 saat bellekte tutulur (`EXCHANGE_CACHE_HOURS`). Hafta sonu ve tatilde yeni bülten yoktur; `bulletinDate` son bültenin günüdür. TCMB kapalıysa ve elde kur varsa o kur döner. Hiç kur yoksa HTTP 503. Özet ekranındaki dolar karşılığı tahmindir (TL / döviz satış). Eski kayıtlar yeniden yazılmaz.
 
@@ -132,13 +132,20 @@ Hepsi `.env` içinden gelir. Uygulama varsayılanları `application.properties` 
 | `MAIL_FROM` | `onboarding@resend.dev` | Resend’de doğrulanmış gönderici |
 | `ALLOWED_EMAILS` | boş | Kayıt ve girişe izinli e-postalar. Canlıda aile listesi; `*` değil |
 | `SEED_USER_EMAIL` | `owner@localhost` | İlk admin (Swagger). Canlıda listeye ekleme |
+| `SEED_USER_PASSWORD` | (boş) | Seed admin hâlâ `password` kullanıyorsa açılışta bu şifreye geçer. En az 8 karakter |
 
 Yerel geliştirmede Vite ayrı porttadır. `SecurityConfig` yalnız `CORS_ALLOWED_ORIGINS` listesine izin verir. Docker kurulumunda tarayıcı ve API aynı adrestedir; bu liste gerekmez.
 
 ## Test
 
-```bash
-.\mvnw.cmd test
-```
+Üç parça vardır. Hepsi yeşil olmadan `main`’e gelen değişiklik CI’da geçmez.
 
-Docker açık olmalı (Testcontainers). GitHub Actions `.github/workflows/ci.yml` push ve PR’da aynı testi çalıştırır.
+| Parça | Ne çalışır | Yerel |
+|-------|------------|--------|
+| Backend | JUnit + Testcontainers (`postgres:16`). JaCoCo raporu `target/site/jacoco` | `.\mvnw.cmd test` |
+| Arayüz | Vitest + jsdom. Para hesabı, `api`, giriş, menü, hesap listesi, takip ekranı | `cd web` sonra `npm test` |
+| İmaj | `Dockerfile` ve `web/Dockerfile` derlenir, itilmez | `docker build -t finance-tracker-api:ci .` ve `docker build -t finance-tracker-web:ci ./web` |
+
+Backend testi Docker ister (Testcontainers). Fiş okuma (Tesseract) ve TCMB XML ayrıştırması bu işin içindedir. Kapalı Çarşı fiyat kazıyıcısı ayrı Python servisidir; kodu bu depoda olmadığı için CI onu çalıştırmaz.
+
+GitHub Actions `.github/workflows/ci.yml` `main` push ve pull request’te üç işi paralel çalıştırır. Aynı dalda yeni bir çalıştırma eskisini iptal eder. Backend raporları (Surefire + JaCoCo) artifact olarak yüklenir.

@@ -44,6 +44,7 @@ public class AuthServiceImpl implements AuthService {
 	private final int codeTtlMinutes;
 	private final TransactionTemplate transactionTemplate;
 	private final AllowedEmails allowedEmails;
+	private final String dummyPasswordHash;
 
 	public AuthServiceImpl(UserRepository userRepository, PasswordChangeCodeRepository passwordChangeCodeRepository,
 			PasswordEncoder passwordEncoder, JwtService jwtService, Clock clock,
@@ -61,6 +62,7 @@ public class AuthServiceImpl implements AuthService {
 		this.codeTtlMinutes = codeTtlMinutes;
 		this.transactionTemplate = new TransactionTemplate(transactionManager);
 		this.allowedEmails = allowedEmails;
+		this.dummyPasswordHash = passwordEncoder.encode("not-a-real-password");
 	}
 
 	@Override
@@ -75,9 +77,15 @@ public class AuthServiceImpl implements AuthService {
 	@Override
 	@Transactional(readOnly = true)
 	public AuthTokenResponse login(LoginRequest request) {
-		ensureEmailAllowed(request.email());
-		User user = userRepository.findByEmailIgnoreCase(request.email())
-				.orElseThrow(UnauthorizedException::new);
+		User user = null;
+		if (allowedEmails.contains(request.email())) {
+			user = userRepository.findByEmailIgnoreCase(request.email()).orElse(null);
+		}
+		if (user == null) {
+			// Same BCrypt cost as a real check, so response time does not reveal which emails exist.
+			passwordEncoder.matches(request.password(), dummyPasswordHash);
+			throw new UnauthorizedException();
+		}
 		if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
 			throw new UnauthorizedException();
 		}
@@ -113,9 +121,9 @@ public class AuthServiceImpl implements AuthService {
 
 	@Override
 	@Transactional(noRollbackFor = InvalidRequestException.class)
-	public void changePassword(ChangePasswordRequest request) {
+	public AuthTokenResponse changePassword(ChangePasswordRequest request) {
 		Long userId = currentUserProvider.userId();
-		PasswordChangeCode pending = passwordChangeCodeRepository.findByUserId(userId)
+		PasswordChangeCode pending = passwordChangeCodeRepository.findLockedByUserId(userId)
 				.orElseThrow(InvalidRequestException::new);
 		if (pending.isExpired(clock.instant()) || pending.tooManyAttempts()) {
 			passwordChangeCodeRepository.delete(pending);
@@ -131,6 +139,7 @@ public class AuthServiceImpl implements AuthService {
 		User user = userRepository.findById(userId).orElseThrow(NotFoundException::new);
 		user.changePassword(passwordEncoder.encode(request.newPassword()));
 		passwordChangeCodeRepository.delete(pending);
+		return tokenFor(user);
 	}
 
 	private void ensureEmailAllowed(String email) {

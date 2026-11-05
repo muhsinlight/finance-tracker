@@ -41,6 +41,16 @@ public class GlobalExceptionHandler {
 		return errorResponseFactory.apiError(HttpStatus.SERVICE_UNAVAILABLE, "Exchange rate unavailable");
 	}
 
+	@ExceptionHandler(MailUnavailableException.class)
+	ResponseEntity<ProblemDetail> mailUnavailable() {
+		return errorResponseFactory.apiError(HttpStatus.SERVICE_UNAVAILABLE, "Mail unavailable");
+	}
+
+	@ExceptionHandler(ReceiptReaderUnavailableException.class)
+	ResponseEntity<ProblemDetail> receiptReaderUnavailable() {
+		return errorResponseFactory.apiError(HttpStatus.SERVICE_UNAVAILABLE, "Receipt reader unavailable");
+	}
+
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	ResponseEntity<ProblemDetail> invalidBody(MethodArgumentNotValidException exception) {
 		StringBuilder fields = new StringBuilder();
@@ -62,7 +72,11 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler(DataAccessException.class)
 	ResponseEntity<ProblemDetail> databaseError(DataAccessException exception) {
-		return errorResponseFactory.databaseError(exception);
+		ResponseEntity<ProblemDetail> response = errorResponseFactory.databaseError(exception);
+		if (response.getStatusCode().is5xxServerError()) {
+			log.error("Database error", exception);
+		}
+		return response;
 	}
 
 	@ExceptionHandler(Exception.class)

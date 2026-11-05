@@ -89,6 +89,7 @@ class MonthlySummaryControllerTest {
 				.andExpect(jsonPath("$.data.totalIncome").value(1000))
 				.andExpect(jsonPath("$.data.totalExpense").value(400))
 				.andExpect(jsonPath("$.data.netAmount").value(600))
+				.andExpect(jsonPath("$.data.emailedAt").doesNotExist())
 				.andExpect(jsonPath("$.data.lines", hasSize(2)));
 
 		mockMvc.perform(get("/api/monthly-summaries")

@@ -14,6 +14,7 @@ public final class ReceiptText {
 
 	private static final Pattern MONEY = Pattern
 			.compile("(?<!\\d)(\\d{1,3}(?:\\.\\d{3})+|\\d+)\\s*[,.]\\s*(\\d{2})(?!\\d)");
+	private static final Pattern US_MONEY = Pattern.compile("(?<!\\d)(\\d{1,3}(?:,\\d{3})+)\\.(\\d{2})(?!\\d)");
 	private static final Pattern DATE = Pattern.compile("(\\d{1,2})\\s*[./:,-]\\s*(\\d{1,2})\\s*[./:,-]\\s*(20\\d{2})");
 
 	private ReceiptText() {
@@ -88,7 +89,9 @@ public final class ReceiptText {
 
 	private static BigDecimal money(String line) {
 		String withoutDate = DATE.matcher(line).replaceAll(" ");
-		Matcher matcher = MONEY.matcher(withoutDate);
+		String turkishStyle = US_MONEY.matcher(withoutDate)
+				.replaceAll(us -> us.group(1).replace(",", "") + "," + us.group(2));
+		Matcher matcher = MONEY.matcher(turkishStyle);
 		BigDecimal found = null;
 		while (matcher.find()) {
 			String whole = matcher.group(1).replace(".", "");

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { api, errorMessage } from "../api";
-import type { ChangePasswordRequest } from "../types";
+import { api, errorMessage, saveToken } from "../api";
+import type { AuthToken, ChangePasswordRequest } from "../types";
 
 export function PasswordPage() {
   const [code, setCode] = useState("");
@@ -30,10 +30,11 @@ export function PasswordPage() {
     setSaving(true);
     const payload: ChangePasswordRequest = { code: code.trim(), newPassword };
     try {
-      const body = await api<string>("/api/auth/password", {
+      const body = await api<AuthToken>("/api/auth/password", {
         method: "POST",
         body: JSON.stringify(payload),
       });
+      saveToken(body.data.accessToken);
       setMessage(body.message || "Şifre değişti");
       setCode("");
       setNewPassword("");

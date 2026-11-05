@@ -74,9 +74,24 @@ public class MonthlySummaryServiceImpl implements MonthlySummaryService {
 	@Transactional(readOnly = true)
 	public List<MonthlySummaryResponse> list() {
 		Long userId = currentUserProvider.userId();
+		List<MonthlySummary> summaries = monthlySummaryRepository
+				.findByUserIdOrderBySummaryYearDescSummaryMonthDesc(userId);
 		List<MonthlySummaryResponse> responses = new ArrayList<>();
-		for (MonthlySummary summary : monthlySummaryRepository.findByUserIdOrderBySummaryYearDescSummaryMonthDesc(userId)) {
-			responses.add(toResponseWithLines(summary));
+		if (summaries.isEmpty()) {
+			return responses;
+		}
+		List<Long> summaryIds = new ArrayList<>();
+		for (MonthlySummary summary : summaries) {
+			summaryIds.add(summary.getId());
+		}
+		Map<Long, List<MonthlySummaryLine>> linesBySummaryId = new HashMap<>();
+		for (MonthlySummaryLine line : monthlySummaryLineRepository
+				.findByMonthlySummaryIdInOrderByKindAscCategoryNameAsc(summaryIds)) {
+			linesBySummaryId.computeIfAbsent(line.getMonthlySummaryId(), id -> new ArrayList<>()).add(line);
+		}
+		for (MonthlySummary summary : summaries) {
+			responses.add(monthlySummaryMapper.toResponse(summary,
+					linesBySummaryId.getOrDefault(summary.getId(), List.of())));
 		}
 		return responses;
 	}
@@ -105,11 +120,16 @@ public class MonthlySummaryServiceImpl implements MonthlySummaryService {
 	@Override
 	public void closeMonthForAllUsers(YearMonth month) {
 		for (User user : userRepository.findAll()) {
-			MonthlySummary summary = transactionTemplate.execute(status -> loadOrSave(user.getId(), month));
-			if (summary == null) {
-				continue;
+			try {
+				MonthlySummary summary = transactionTemplate.execute(status -> loadOrSave(user.getId(), month));
+				if (summary == null) {
+					continue;
+				}
+				trySend(user, summary);
 			}
-			trySend(user, summary);
+			catch (RuntimeException exception) {
+				log.warn("Monthly summary {} was not closed for user {}", month, user.getId(), exception);
+			}
 		}
 	}
 
@@ -130,6 +150,9 @@ public class MonthlySummaryServiceImpl implements MonthlySummaryService {
 	}
 
 	private void trySend(User user, MonthlySummary summary) {
+		if (!mailSender.isEnabled()) {
+			return;
+		}
 		MonthlySummaryResponse mailBody = toResponseWithLines(summary);
 		boolean claimed = Boolean.TRUE.equals(transactionTemplate.execute(status -> claimEmailSend(summary.getId())));
 		if (!claimed) {

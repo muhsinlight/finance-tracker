@@ -13,6 +13,6 @@ public interface AuthService {
 
 	void sendPasswordCode();
 
-	void changePassword(ChangePasswordRequest request);
+	AuthTokenResponse changePassword(ChangePasswordRequest request);
 
 }

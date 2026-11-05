@@ -62,12 +62,31 @@ class AuthControllerTest {
 	}
 
 	@Test
+	void passwordCodeWithMailDisabledReturnsServiceUnavailable() throws Exception {
+		String token = AuthTestSupport.registerNewUser(mockMvc);
+
+		mockMvc.perform(post("/api/auth/password/code")
+				.header("Authorization", "Bearer " + token))
+				.andExpect(status().isServiceUnavailable())
+				.andExpect(jsonPath("$.detail").value("Mail unavailable"))
+				.andExpect(jsonPath("$.origin").value("API"));
+	}
+
+	@Test
 	void seedOwnerCanLogin() throws Exception {
 		mockMvc.perform(post("/api/auth/login")
 				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"email\":\"owner@localhost\",\"password\":\"password\"}"))
+				.content("{\"email\":\"owner@localhost\",\"password\":\"seed-owner-pass1\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.tokenType").value("Bearer"));
+	}
+
+	@Test
+	void seedOwnerDefaultPasswordIsReplaced() throws Exception {
+		mockMvc.perform(post("/api/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"email\":\"owner@localhost\",\"password\":\"password\"}"))
+				.andExpect(status().isUnauthorized());
 	}
 
 }

@@ -65,11 +65,11 @@ public class AuthController {
 	}
 
 	@PostMapping("/password")
-	public ResponseEntity<ApiResponse<String>> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
-		authService.changePassword(request);
-		return ApiResponse.<String>builder()
+	public ResponseEntity<ApiResponse<AuthTokenResponse>> changePassword(
+			@Valid @RequestBody ChangePasswordRequest request) {
+		return ApiResponse.<AuthTokenResponse>builder()
 				.message("Password changed")
-				.data("Password updated")
+				.data(authService.changePassword(request))
 				.response();
 	}
 

@@ -48,10 +48,10 @@ class SwaggerAccessTest {
 
 	@Test
 	void adminCanOpenSwagger() throws Exception {
-		mockMvc.perform(get("/v3/api-docs").with(httpBasic("owner@localhost", "password")))
+		mockMvc.perform(get("/v3/api-docs").with(httpBasic("owner@localhost", "seed-owner-pass1")))
 				.andExpect(status().isOk());
 
-		mockMvc.perform(get("/swagger-ui/index.html").with(httpBasic("owner@localhost", "password")))
+		mockMvc.perform(get("/swagger-ui/index.html").with(httpBasic("owner@localhost", "seed-owner-pass1")))
 				.andExpect(status().isOk());
 	}
 

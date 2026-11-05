@@ -11,9 +11,14 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.zip.CRC32;
+import java.util.zip.Deflater;
 
 import javax.imageio.ImageIO;
 
@@ -101,6 +106,41 @@ class ReceiptOcrTest {
 	void rejectsEmptyFile() {
 		assertThrows(InvalidRequestException.class, () -> service.read(new byte[0]));
 		assertThrows(InvalidRequestException.class, () -> service.read(new byte[] { 1, 2, 3, 4 }));
+	}
+
+	@Test
+	void rejectsHugeImageBeforeDecoding() throws Exception {
+		byte[] png = tinyRgbaPng(20_000, 20_000);
+		assertTrue(png.length < 1024);
+		assertThrows(InvalidRequestException.class, () -> service.read(png));
+	}
+
+	private static byte[] tinyRgbaPng(int width, int height) throws Exception {
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		bytes.write(new byte[] { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n' });
+		ByteBuffer ihdr = ByteBuffer.allocate(13).putInt(width).putInt(height)
+				.put((byte) 8).put((byte) 6).put((byte) 0).put((byte) 0).put((byte) 0);
+		writeChunk(bytes, "IHDR", ihdr.array());
+		Deflater deflater = new Deflater();
+		deflater.setInput(new byte[1 + width * 4]);
+		deflater.finish();
+		byte[] compressed = new byte[1024];
+		int length = deflater.deflate(compressed);
+		deflater.end();
+		writeChunk(bytes, "IDAT", Arrays.copyOf(compressed, length));
+		writeChunk(bytes, "IEND", new byte[0]);
+		return bytes.toByteArray();
+	}
+
+	private static void writeChunk(ByteArrayOutputStream out, String type, byte[] data) throws Exception {
+		byte[] typeBytes = type.getBytes(StandardCharsets.US_ASCII);
+		CRC32 crc = new CRC32();
+		crc.update(typeBytes);
+		crc.update(data);
+		out.write(ByteBuffer.allocate(4).putInt(data.length).array());
+		out.write(typeBytes);
+		out.write(data);
+		out.write(ByteBuffer.allocate(4).putInt((int) crc.getValue()).array());
 	}
 
 	private void assertRead(BufferedImage image, String merchantPart, LocalDate date, String amount) throws Exception {

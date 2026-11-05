@@ -72,6 +72,9 @@ public class PaymentServiceImpl implements PaymentService {
 	public PageResponse<PaymentResponse> list(Long accountId, LocalDate from, LocalDate to, Boolean withPayUrl,
 			int page, int size) {
 		Long userId = currentUserProvider.userId();
+		if (from != null && to != null && from.isAfter(to)) {
+			throw new InvalidRequestException();
+		}
 		if (accountId != null) {
 			ensureAccountOwned(userId, accountId);
 		}

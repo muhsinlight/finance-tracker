@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import com.takuma.finance_tracker.service.RecurringPaymentService;
 
 @Component
-@ConditionalOnProperty(name = "spring.task.scheduling.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "finance.scheduling.enabled", havingValue = "true", matchIfMissing = true)
 public class RecurringPaymentScheduler {
 
 	private final RecurringPaymentService recurringPaymentService;
@@ -16,7 +16,7 @@ public class RecurringPaymentScheduler {
 		this.recurringPaymentService = recurringPaymentService;
 	}
 
-	@Scheduled(cron = "${finance.recurring.cron:0 0 6 * * *}")
+	@Scheduled(cron = "${finance.recurring.cron:0 0 6 * * *}", zone = "Europe/Istanbul")
 	public void applyRecurringPayments() {
 		recurringPaymentService.applyDue();
 	}

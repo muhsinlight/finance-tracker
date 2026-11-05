@@ -159,6 +159,33 @@ class PaymentControllerTest {
 				.andExpect(jsonPath("$.origin").value("API"));
 	}
 
+	@Test
+	void fromAfterToReturnsBadRequest() throws Exception {
+		mockMvc.perform(get("/api/payments")
+				.header("Authorization", "Bearer " + token)
+				.param("from", "2026-03-01")
+				.param("to", "2026-02-01"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void tooLargeAmountReturnsBadRequest() throws Exception {
+		mockMvc.perform(post("/api/payments")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{
+						  "accountId": %d,
+						  "categoryId": %d,
+						  "amount": 100000000000000000000,
+						  "direction": "EXPENSE",
+						  "occurredOn": "2026-02-01"
+						}
+						""".formatted(accountId, expenseCategoryId)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Invalid request: amount"));
+	}
+
 	private Long createAccount(String name, String type) throws Exception {
 		MvcResult result = mockMvc.perform(post("/api/accounts")
 				.header("Authorization", "Bearer " + token)

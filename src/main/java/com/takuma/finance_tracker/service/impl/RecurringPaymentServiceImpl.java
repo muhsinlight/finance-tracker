@@ -71,7 +71,16 @@ public class RecurringPaymentServiceImpl implements RecurringPaymentService {
 		RecurringPayment saved = recurringPaymentRepository.save(RecurringPayment.create(userId, request.accountId(),
 				request.categoryId(), Money.of(request.amount()), request.direction(), request.dayOfMonth(),
 				request.description(), resolvePayUrl(request.payUrl(), category), clock.instant()));
-		applyOne(saved, LocalDate.now(clock));
+		LocalDate today = LocalDate.now(clock);
+		YearMonth month = YearMonth.from(today);
+		int dueDay = Math.min(saved.getDayOfMonth(), month.lengthOfMonth());
+		if (today.getDayOfMonth() > dueDay) {
+			// Due day already passed: the first payment is next month.
+			saved.markApplied(month.getYear(), month.getMonthValue());
+		}
+		else {
+			applyOne(saved, today);
+		}
 		return recurringPaymentMapper.toResponse(saved);
 	}
 

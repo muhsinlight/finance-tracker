@@ -181,7 +181,7 @@ class MonthlySummaryMailSendTest {
 		@Primary
 		MonthlySummaryMailSender slowMonthlySummaryMailSender(ResendEmailClient resendEmailClient,
 				@Value("${finance.mail.from}") String fromAddress) {
-			return new MonthlySummaryMailSender(resendEmailClient, fromAddress) {
+			return new MonthlySummaryMailSender(resendEmailClient, fromAddress, true) {
 				@Override
 				public void send(String toEmail, MonthlySummaryResponse summary) {
 					sendsByEmail.merge(toEmail, 1, Integer::sum);

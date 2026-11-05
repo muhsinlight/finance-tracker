@@ -51,6 +51,10 @@ public class MonthlySummaryLine {
 		return line;
 	}
 
+	public Long getMonthlySummaryId() {
+		return monthlySummaryId;
+	}
+
 	public Long getCategoryId() {
 		return categoryId;
 	}

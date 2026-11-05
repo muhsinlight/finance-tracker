@@ -1,7 +1,6 @@
 package com.takuma.finance_tracker.schedule;
 
 import java.time.Clock;
-import java.time.LocalDate;
 import java.time.YearMonth;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -11,7 +10,7 @@ import org.springframework.stereotype.Component;
 import com.takuma.finance_tracker.service.MonthlySummaryService;
 
 @Component
-@ConditionalOnProperty(name = "spring.task.scheduling.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "finance.scheduling.enabled", havingValue = "true", matchIfMissing = true)
 public class MonthEndSummaryScheduler {
 
 	private final MonthlySummaryService monthlySummaryService;
@@ -22,13 +21,9 @@ public class MonthEndSummaryScheduler {
 		this.clock = clock;
 	}
 
-	@Scheduled(cron = "${finance.summary.month-end-cron:0 0 20 L * *}")
-	public void sendMonthEndSummaries() {
-		LocalDate today = LocalDate.now(clock);
-		if (today.getDayOfMonth() != today.lengthOfMonth()) {
-			return;
-		}
-		monthlySummaryService.closeMonthForAllUsers(YearMonth.from(today));
+	@Scheduled(cron = "${finance.summary.close-cron:0 5 0 * * *}", zone = "Europe/Istanbul")
+	public void closePreviousMonth() {
+		monthlySummaryService.closeMonthForAllUsers(YearMonth.now(clock).minusMonths(1));
 	}
 
 }

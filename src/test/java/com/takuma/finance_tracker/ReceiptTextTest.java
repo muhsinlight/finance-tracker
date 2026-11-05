@@ -42,7 +42,12 @@ class ReceiptTextTest {
 						07.10.2026
 						KDV  148,46
 						GENEL TOPLAM  890,75
-						""", "SHELL", LocalDate.of(2026, 10, 7), "890.75"));
+						""", "SHELL", LocalDate.of(2026, 10, 7), "890.75"),
+				new Sample("comma thousands and dot decimals", """
+						DUTY FREE SHOP
+						09.10.2026
+						TOTAL TUTAR  1,234.56
+						""", "DUTY FREE SHOP", LocalDate.of(2026, 10, 9), "1234.56"));
 	}
 
 	@ParameterizedTest(name = "{0}")

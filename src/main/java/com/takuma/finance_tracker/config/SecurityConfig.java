@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -51,6 +52,21 @@ public class SecurityConfig {
 			origins.add(part.trim());
 		}
 		this.allowedOrigins = List.copyOf(origins);
+	}
+
+	@Bean
+	FilterRegistrationBean<AuthRateLimitFilter> authRateLimitFilterRegistration() {
+		FilterRegistrationBean<AuthRateLimitFilter> registration = new FilterRegistrationBean<>(authRateLimitFilter);
+		registration.setEnabled(false);
+		return registration;
+	}
+
+	@Bean
+	FilterRegistrationBean<JwtAuthenticationFilter> jwtAuthenticationFilterRegistration() {
+		FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>(
+				jwtAuthenticationFilter);
+		registration.setEnabled(false);
+		return registration;
 	}
 
 	@Bean

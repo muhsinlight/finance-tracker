@@ -11,11 +11,18 @@ public class MonthlySummaryMailSender {
 
 	private final ResendEmailClient resendEmailClient;
 	private final String fromAddress;
+	private final boolean mailEnabled;
 
 	public MonthlySummaryMailSender(ResendEmailClient resendEmailClient,
-			@Value("${finance.mail.from}") String fromAddress) {
+			@Value("${finance.mail.from}") String fromAddress,
+			@Value("${finance.mail.enabled:false}") boolean mailEnabled) {
 		this.resendEmailClient = resendEmailClient;
 		this.fromAddress = fromAddress;
+		this.mailEnabled = mailEnabled;
+	}
+
+	public boolean isEnabled() {
+		return mailEnabled;
 	}
 
 	public void send(String toEmail, MonthlySummaryResponse summary) {

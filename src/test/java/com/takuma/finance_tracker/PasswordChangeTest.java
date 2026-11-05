@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -25,6 +26,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.jayway.jsonpath.JsonPath;
 import com.takuma.finance_tracker.mail.ResendEmailClient;
 import com.takuma.finance_tracker.service.support.PasswordChangeCodeFactory;
 import com.takuma.finance_tracker.support.AuthTestSupport;
@@ -71,12 +73,24 @@ class PasswordChangeTest {
 
 		AuthTestSupport.login(mockMvc, email, "password12");
 
-		mockMvc.perform(post("/api/auth/password")
+		String changed = mockMvc.perform(post("/api/auth/password")
 				.header("Authorization", "Bearer " + token)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"code\":\"" + CODE + "\",\"newPassword\":\"newpassword1\"}"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.message").value("Password changed"));
+				.andExpect(jsonPath("$.message").value("Password changed"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		String newToken = JsonPath.read(changed, "$.data.accessToken");
+
+		mockMvc.perform(get("/api/accounts")
+				.header("Authorization", "Bearer " + newToken))
+				.andExpect(status().isOk());
+
+		mockMvc.perform(get("/api/accounts")
+				.header("Authorization", "Bearer " + token))
+				.andExpect(status().isUnauthorized());
 
 		mockMvc.perform(post("/api/auth/login")
 				.contentType(MediaType.APPLICATION_JSON)

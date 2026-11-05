@@ -39,7 +39,7 @@ class AllowedEmailAuthTest {
 				.content("{\"email\":\"outsider@test.local\",\"password\":\"password12\"}"))
 				.andExpect(status().isUnauthorized());
 
-		mockMvc.perform(get("/v3/api-docs").with(httpBasic("owner@localhost", "password")))
+		mockMvc.perform(get("/v3/api-docs").with(httpBasic("owner@localhost", "seed-owner-pass1")))
 				.andExpect(status().isUnauthorized());
 	}
 

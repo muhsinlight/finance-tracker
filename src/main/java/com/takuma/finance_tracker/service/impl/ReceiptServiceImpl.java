@@ -8,13 +8,19 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Iterator;
 
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.takuma.finance_tracker.dto.ReceiptReadResponse;
 import com.takuma.finance_tracker.exception.InvalidRequestException;
+import com.takuma.finance_tracker.exception.ReceiptReaderUnavailableException;
 import com.takuma.finance_tracker.service.ReceiptService;
 import com.takuma.finance_tracker.service.support.CurrentUserProvider;
 import com.takuma.finance_tracker.service.support.ReceiptText;
@@ -25,7 +31,10 @@ import net.sourceforge.tess4j.TesseractException;
 @Service
 public class ReceiptServiceImpl implements ReceiptService {
 
+	private static final Logger log = LoggerFactory.getLogger(ReceiptServiceImpl.class);
+
 	private static final int MAX_BYTES = 8 * 1024 * 1024;
+	private static final long MAX_PIXELS = 40_000_000L;
 	private static final int MAX_SIDE = 2000;
 	private static final int TARGET_SIDE = 1600;
 	private static final int MIN_CONTRAST = 48;
@@ -51,18 +60,33 @@ public class ReceiptServiceImpl implements ReceiptService {
 				text = engine().doOCR(prepare(buffered));
 			} catch (TesseractException exception) {
 				throw new InvalidRequestException();
+			} catch (LinkageError | IllegalStateException unavailable) {
+				log.error("Tesseract is not available", unavailable);
+				throw new ReceiptReaderUnavailableException();
 			}
 		}
 		return ReceiptText.parse(text == null ? "" : text);
 	}
 
 	private BufferedImage decode(byte[] image) {
-		try {
-			BufferedImage buffered = ImageIO.read(new ByteArrayInputStream(image));
-			if (buffered == null || buffered.getWidth() < 20 || buffered.getHeight() < 20) {
+		try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(image))) {
+			Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+			if (!readers.hasNext()) {
 				throw new InvalidRequestException();
 			}
-			return buffered;
+			ImageReader reader = readers.next();
+			try {
+				reader.setInput(input, true, true);
+				long width = reader.getWidth(0);
+				long height = reader.getHeight(0);
+				if (width < 20 || height < 20 || width * height > MAX_PIXELS) {
+					throw new InvalidRequestException();
+				}
+				return reader.read(0);
+			}
+			finally {
+				reader.dispose();
+			}
 		} catch (IOException exception) {
 			throw new InvalidRequestException();
 		}

@@ -5,6 +5,8 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import com.takuma.finance_tracker.exception.MailUnavailableException;
+
 @Component
 public class PasswordChangeMailSender {
 
@@ -25,8 +27,7 @@ public class PasswordChangeMailSender {
 
 	public void ensureEnabled() {
 		if (!mailEnabled) {
-			throw new IllegalStateException(
-					"MAIL_ENABLED must be true to send a password change code.");
+			throw new MailUnavailableException();
 		}
 	}
 

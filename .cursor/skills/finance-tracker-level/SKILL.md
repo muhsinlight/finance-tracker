@@ -14,7 +14,7 @@ Bu deponun sahibi junior-mid seviyededir. Kod, tek başına okuyup değiştirebi
 - İş kuralı metot gövdesinde durur. İsimler düz: `create`, `list`, `getById`. Boş metot ve util torbası yok.
 - Lombok, MapStruct, CQRS, Redis, RabbitMQ ve Actuator yok.
 - Kimlik `Authorization: Bearer` JWT. Çerez oturumu yok. Logout stateless; token istemcide silinir.
-- Register/login: `username` + `password`. Email sonra eklenecek.
+- Register/login: `email` + `password`. Yalnız `ALLOWED_EMAILS` listesindeki e-postalar.
 - Servis `CurrentUserProvider.userId()` kullanır. İstekte `userId` parametresi yok.
 - Para `double` değildir. `numeric(19,2)`, ölçek 2, `HALF_UP`.
 - `Clock` enjekte edilir. `Instant.now()` çağrılmaz.

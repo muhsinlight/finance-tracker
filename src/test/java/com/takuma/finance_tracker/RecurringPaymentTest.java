@@ -116,6 +116,23 @@ class RecurringPaymentTest {
 		assertPaymentCount(1);
 	}
 
+	@Test
+	void pastDayStartsNextMonth() throws Exception {
+		LocalDate today = LocalDate.now(clock);
+		Assumptions.assumeTrue(today.getDayOfMonth() > 1);
+
+		mockMvc.perform(post("/api/payments/recurring")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(template(today.getDayOfMonth() - 1, "300")))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.data.lastAppliedMonth").value(today.getMonthValue()));
+		assertPaymentCount(0);
+
+		recurringPaymentService.applyDue();
+		assertPaymentCount(0);
+	}
+
 	private String template(int dayOfMonth, String amount) {
 		return """
 				{
