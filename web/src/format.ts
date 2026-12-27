@@ -28,7 +28,7 @@ export function formatTryRate(amount: string): string {
 export function tryToUsd(tryAmount: string, tryPerUsd: string): string | null {
   const amount = parseDecimal(tryAmount);
   const rate = parseDecimal(tryPerUsd);
-  if (!amount || !rate || rate.minor === 0n) {
+  if (!amount || !rate || rate.negative || rate.minor === 0n) {
     return null;
   }
   const amountCents = toScale(amount.minor, amount.scale, 2);
@@ -172,6 +172,9 @@ export function parseTryAmount(raw: string): string | null {
   }
   let normalized = text;
   if (text.includes(",")) {
+    if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+),\d{1,2}$/.test(text)) {
+      return null;
+    }
     normalized = text.replace(/\./g, "").replace(",", ".");
   } else if (/^\d{1,3}(\.\d{3})+$/.test(text)) {
     normalized = text.replace(/\./g, "");

@@ -44,6 +44,10 @@ describe("format", () => {
     expect(parseTryAmount("")).toBeNull();
     expect(parseTryAmount("abc")).toBeNull();
     expect(parseTryAmount("1.234,567")).toBeNull();
+    expect(parseTryAmount("12.34,50")).toBeNull();
+    expect(parseTryAmount("1,2.3")).toBeNull();
+    expect(parseTryAmount("1.234.567,89")).toBe("1234567.89");
+    expect(parseTryAmount("1234,50")).toBe("1234.50");
   });
 
   it("rejects a zero payment and keeps a blank opening balance", () => {
@@ -74,6 +78,8 @@ describe("format", () => {
     expect(formatMoney("10.50")).toMatch(/10,50/);
     expect(tryToUsd("0", "40")).toMatch(/0,00/);
     expect(tryToUsd("100", "0")).toBeNull();
+    expect(tryToUsd("100", "-40")).toBeNull();
+    expect(tryToUsd("-100", "40")).toMatch(/-.*2,50/);
     expect(tryToUsd("1.00", "3.00")).toMatch(/0,33/);
     expect(tryToUsd("100.00", "40.00")).toMatch(/2,50/);
   });
